@@ -4,6 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SkillForge AI</title>
+  <script>
+    (function () {
+      try {
+        const stored = localStorage.getItem('sf_theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const useDark = stored ? stored === 'dark' : prefersDark;
+        if (useDark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+  <script>
+    // Tailwind CDN config: enable class-based dark mode
+    // Must be declared before the Tailwind CDN script
+    (function () {
+      var w = window;
+      w.tailwind = w.tailwind || {};
+      w.tailwind.config = Object.assign({}, w.tailwind.config || {}, { darkMode: 'class' });
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -11,24 +30,45 @@
     body {
       font-family: 'Inter', sans-serif;
       background-color: #f8fafc; /* Slate 50 */
+      transition: background-color 200ms ease, color 200ms ease;
     }
+    html.dark body { background-color: #0b1220; }
     .custom-scrollbar::-webkit-scrollbar { width: 8px; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #94a3b8; border-radius: 4px; }
     .custom-scrollbar::-webkit-scrollbar-track { background-color: #e2e8f0; }
+    html.dark .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #475569; }
+    html.dark .custom-scrollbar::-webkit-scrollbar-track { background-color: #0f172a; }
     .card-hover { transition: transform 0.3s ease, box-shadow 0.3s ease; }
     .card-hover:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05); }
     .btn-primary { transition: background-color 0.15s; }
     .interview-fullscreen-container { min-height: calc(100vh - 80px); padding-top: 2rem; padding-bottom: 2rem; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col transition-colors duration-200">
 
   <div id="app" class="flex flex-col min-h-screen w-full"></div>
 
+  <!-- Right-side vertical theme toggle -->
+  <div id="theme-toggle" class="fixed right-3 sm:right-4 top-1/2 -translate-y-1/2 z-40">
+    <button id="theme-toggle-btn" aria-label="Toggle theme" class="relative h-24 sm:h-28 w-10 sm:w-12 rounded-full border border-gray-200 dark:border-gray-700 bg-white/90 dark:bg-gray-800/90 backdrop-blur shadow-lg hover:shadow-xl transition-all">
+      <div class="absolute inset-x-0 top-1 flex justify-center">
+        <i data-lucide="sun" class="w-4 h-4 text-amber-500"></i>
+      </div>
+      <div class="absolute inset-1">
+        <div id="theme-toggle-knob" class="absolute left-1 right-1 top-1 h-8 sm:h-10 rounded-full bg-gray-900 text-white grid place-items-center translate-y-0 transition-transform duration-300 dark:translate-y-[64px] sm:dark:translate-y-[76px] dark:bg-white dark:text-gray-900">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="absolute inset-x-0 bottom-1 flex justify-center">
+        <i data-lucide="moon" class="w-4 h-4 text-indigo-400"></i>
+      </div>
+    </button>
+  </div>
+
   <div id="modal-container" class="fixed inset-0 bg-gray-900 bg-opacity-70 z-50 hidden items-center justify-center p-4">
-    <div id="modal-content" class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full transform transition-all duration-300 scale-95 opacity-0">
-      <h3 id="modal-title" class="text-xl font-bold text-gray-800 mb-3"></h3>
-      <p id="modal-message" class="text-gray-600 mb-5"></p>
+    <div id="modal-content" class="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-6 rounded-xl shadow-2xl max-w-sm w-full transform transition-all duration-300 scale-95 opacity-0">
+      <h3 id="modal-title" class="text-xl font-bold text-gray-800 dark:text-gray-100 mb-3"></h3>
+      <p id="modal-message" class="text-gray-600 dark:text-gray-300 mb-5"></p>
       <div class="flex justify-end">
         <button onclick="closeModal()" class="bg-indigo-600 text-white p-2 px-4 rounded-lg font-semibold hover:bg-indigo-700 transition duration-150">OK</button>
       </div>
@@ -146,6 +186,20 @@
   </script>
 
   <script>
+    // --- THEME TOGGLING (UI-only) ---
+    function setTheme(theme) {
+      const root = document.documentElement;
+      if (theme === 'dark') root.classList.add('dark');
+      else root.classList.remove('dark');
+      try { localStorage.setItem('sf_theme', theme); } catch (e) {}
+      if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      setTheme(isDark ? 'light' : 'dark');
+    }
+
     // --- GLOBAL UI STATE AND NAVIGATION ---
     window.currentPage = 'home'; // open main interface first
     let currentInterviewStage = 'main';
@@ -231,13 +285,13 @@
     // --- HEADER RENDER ---
     const renderHeader = () => {
       return `
-        <header class="bg-indigo-600 shadow-lg sticky top-0 z-10">
+        <header class="bg-indigo-600 dark:bg-indigo-700 shadow-lg sticky top-0 z-10">
           <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
             <div class="flex items-center space-x-3">
               <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f527.svg" alt="Logo" class="w-8 h-8" />
               <h1 onclick="showPage('home')" class="text-2xl font-bold text-white cursor-pointer hover:text-indigo-200 transition duration-150">SkillForge AI</h1>
             </div>
-            <div class="flex items-center space-x-6">
+            <div class="hidden sm:flex items-center space-x-6">
               <a href="#" onclick="showPage('home')" class="text-white hover:text-indigo-200 transition duration-150 font-medium">Home</a>
               <a href="#" onclick="showPage('contact')" class="text-white hover:text-indigo-200 transition duration-150 font-medium">Contact & Report</a>
               <div id="auth-area"></div>
@@ -249,7 +303,7 @@
     // --- PAGE SWITCH ---
     const renderPage = () => {
       let content = '';
-      const fixedWidthClass = (window.currentPage === 'interview' && currentInterviewStage === 'start') ? 'flex-grow w-full' : 'flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 md:py-12';
+      const fixedWidthClass = (window.currentPage === 'interview' && currentInterviewStage === 'start') ? 'flex-grow w-full' : 'flex-grow max-w-7xl mx-auto w-full px-3 sm:px-4 lg:px-8 py-6 md:py-10';
 
       switch (window.currentPage) {
         case 'home': content = renderHomePage(); break;
@@ -396,75 +450,75 @@
 
     // --- PAGES ---
     const renderLoginPage = () => `
-      <div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-2xl mt-12 border border-gray-100">
-        <h2 class="text-3xl font-extrabold text-gray-900 mb-6 text-center">Login to SkillForge AI</h2>
+      <div class="max-w-md mx-auto bg-white dark:bg-gray-900 p-8 rounded-xl shadow-2xl mt-8 sm:mt-12 border border-gray-100 dark:border-gray-800">
+        <h2 class="text-3xl font-extrabold text-gray-900 dark:text-gray-100 mb-6 text-center">Login to SkillForge AI</h2>
         <div class="space-y-4">
-          <input id="login-email" type="email" placeholder="Email Address" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" />
-          <input id="login-password" type="password" placeholder="Password" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" />
+          <input id="login-email" type="email" placeholder="Email Address" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150 dark:bg-gray-800 dark:text-gray-100" />
+          <input id="login-password" type="password" placeholder="Password" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150 dark:bg-gray-800 dark:text-gray-100" />
           <button onclick="performLogin()" class="w-full btn-primary bg-indigo-600 text-white p-3 rounded-lg font-semibold hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50 shadow-md">Login</button>
-          <button onclick="showPage('signup')" class="w-full btn-primary bg-gray-200 text-gray-800 p-3 rounded-lg font-semibold hover:bg-gray-300 focus:outline-none focus:ring-4 focus:ring-gray-300 focus:ring-opacity-50 shadow-md">Go to Signup</button>
+          <button onclick="showPage('signup')" class="w-full btn-primary bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-100 p-3 rounded-lg font-semibold hover:bg-gray-300 dark:hover:bg-gray-600 focus:outline-none focus:ring-4 focus:ring-gray-300 dark:focus:ring-gray-600 focus:ring-opacity-50 shadow-md">Go to Signup</button>
         </div>
-        <p class="mt-6 text-sm text-gray-500 text-center"><a href="#" class="text-indigo-600 hover:text-indigo-800 font-medium">Forgot password?</a></p>
+        <p class="mt-6 text-sm text-gray-500 dark:text-gray-400 text-center"><a href="#" class="text-indigo-600 hover:text-indigo-800 font-medium">Forgot password?</a></p>
         <div class="mt-4 text-xs text-red-500 text-center">(Note: UI simulation. Login creates a local session.)</div>
       </div>`;
 
     const renderSignupPage = () => `
-      <div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-2xl mt-12 border border-gray-100">
-        <h2 class="text-3xl font-extrabold text-gray-900 mb-6 text-center">Create your SkillForge AI account</h2>
+      <div class="max-w-md mx-auto bg-white dark:bg-gray-900 p-8 rounded-xl shadow-2xl mt-8 sm:mt-12 border border-gray-100 dark:border-gray-800">
+        <h2 class="text-3xl font-extrabold text-gray-900 dark:text-gray-100 mb-6 text-center">Create your SkillForge AI account</h2>
         <form onsubmit="event.preventDefault(); performSignup();" class="space-y-4">
-          <input id="signup-name" type="text" placeholder="Full Name" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" />
-          <input id="signup-email" type="email" placeholder="Email Address" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" />
-          <input id="signup-password" type="password" placeholder="Password" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" />
+          <input id="signup-name" type="text" placeholder="Full Name" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150 dark:bg-gray-800 dark:text-gray-100" />
+          <input id="signup-email" type="email" placeholder="Email Address" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150 dark:bg-gray-800 dark:text-gray-100" />
+          <input id="signup-password" type="password" placeholder="Password" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150 dark:bg-gray-800 dark:text-gray-100" />
           <button type="submit" class="w-full btn-primary bg-indigo-600 text-white p-3 rounded-lg font-semibold hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50 shadow-md">Create Account</button>
-          <button type="button" onclick="showPage('login')" class="w-full bg-gray-200 text-gray-800 p-3 rounded-lg font-semibold hover:bg-gray-300 transition duration-150">Back to Login</button>
+          <button type="button" onclick="showPage('login')" class="w-full bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-100 p-3 rounded-lg font-semibold hover:bg-gray-300 dark:hover:bg-gray-600 transition duration-150">Back to Login</button>
         </form>
-        <div class="mt-4 text-xs text-gray-500 text-center">(Note: UI simulation. Signup creates a local session.)</div>
+        <div class="mt-4 text-xs text-gray-500 dark:text-gray-400 text-center">(Note: UI simulation. Signup creates a local session.)</div>
       </div>`;
 
     const renderHomePage = () => `
       <div class="text-center mb-12">
-        <h2 class="text-4xl sm:text-5xl font-extrabold text-gray-900 mb-4">Welcome to Your SkillForge AI Assistant</h2>
-        <p class="text-xl text-gray-600">Choose a path to boost your career potential.</p>
+        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-gray-100 mb-4">Welcome to Your SkillForge AI Assistant</h2>
+        <p class="text-lg sm:text-xl text-gray-600 dark:text-gray-300">Choose a path to boost your career potential.</p>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <a href="#" onclick="showPage('chat')" class="card-hover bg-white p-8 rounded-xl shadow-xl border border-indigo-200 flex flex-col items-center text-center group cursor-pointer">
-          <div class="p-4 bg-indigo-100 rounded-full mb-4 group-hover:bg-indigo-200 transition duration-300"><i data-lucide="message-square-text" class="w-10 h-10 text-indigo-600"></i></div>
-          <h3 class="text-2xl font-bold text-gray-900 mb-2">AI Chat Assistant</h3>
-          <p class="text-gray-600">Get instant answers, feedback on your resume, and career advice.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-8">
+        <a href="#" onclick="showPage('chat')" class="card-hover bg-white dark:bg-gray-900 p-8 rounded-xl shadow-xl border border-indigo-200 dark:border-indigo-900/50 flex flex-col items-center text-center group cursor-pointer">
+          <div class="p-4 bg-indigo-100 dark:bg-indigo-900/40 rounded-full mb-4 group-hover:bg-indigo-200 dark:group-hover:bg-indigo-800/60 transition duration-300"><i data-lucide="message-square-text" class="w-10 h-10 text-indigo-600"></i></div>
+          <h3 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">AI Chat Assistant</h3>
+          <p class="text-gray-600 dark:text-gray-300">Get instant answers, feedback on your resume, and career advice.</p>
           <span class="mt-4 text-indigo-600 font-semibold flex items-center">Start Chat <i data-lucide="arrow-right" class="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1"></i></span>
         </a>
-        <a href="#" onclick="showPage('interview')" class="card-hover bg-white p-8 rounded-xl shadow-xl border border-teal-200 flex flex-col items-center text-center group cursor-pointer">
-          <div class="p-4 bg-teal-100 rounded-full mb-4 group-hover:bg-teal-200 transition duration-300"><i data-lucide="user-check" class="w-10 h-10 text-teal-600"></i></div>
-          <h3 class="text-2xl font-bold text-gray-900 mb-2">AI Interview Practice</h3>
-          <p class="text-gray-600">Schedule or attend a mock interview with real-time feedback.</p>
+        <a href="#" onclick="showPage('interview')" class="card-hover bg-white dark:bg-gray-900 p-8 rounded-xl shadow-xl border border-teal-200 dark:border-teal-900/50 flex flex-col items-center text-center group cursor-pointer">
+          <div class="p-4 bg-teal-100 dark:bg-teal-900/40 rounded-full mb-4 group-hover:bg-teal-200 dark:group-hover:bg-teal-800/60 transition duration-300"><i data-lucide="user-check" class="w-10 h-10 text-teal-600"></i></div>
+          <h3 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">AI Interview Practice</h3>
+          <p class="text-gray-600 dark:text-gray-300">Schedule or attend a mock interview with real-time feedback.</p>
           <span class="mt-4 text-teal-600 font-semibold flex items-center">Prepare Now <i data-lucide="arrow-right" class="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1"></i></span>
         </a>
-        <div class="card-hover bg-white p-8 rounded-xl shadow-xl border border-amber-200 flex flex-col items-center text-center">
-          <div class="p-4 bg-amber-100 rounded-full mb-4"><i data-lucide="briefcase" class="w-10 h-10 text-amber-600"></i></div>
-          <h3 class="text-2xl font-bold text-gray-900 mb-2">Explore Roles</h3>
-          <p class="text-gray-600">Coming Soon</p>
+        <div class="card-hover bg-white dark:bg-gray-900 p-8 rounded-xl shadow-xl border border-amber-200 dark:border-amber-900/50 flex flex-col items-center text-center">
+          <div class="p-4 bg-amber-100 dark:bg-amber-900/40 rounded-full mb-4"><i data-lucide="briefcase" class="w-10 h-10 text-amber-600"></i></div>
+          <h3 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Explore Roles</h3>
+          <p class="text-gray-600 dark:text-gray-300">Coming Soon</p>
           <span class="mt-4 text-amber-600 font-semibold flex items-center">Stay tuned</span>
         </div>
       </div>`;
 
     const renderChatPage = () => `
-      <div class="flex flex-col h-[70vh] bg-white rounded-xl shadow-2xl border border-gray-100">
-        <div class="p-4 border-b border-gray-200 bg-indigo-50 rounded-t-xl">
-          <h3 class="text-xl font-semibold text-indigo-700 flex items-center"><i data-lucide="bot" class="w-6 h-6 mr-2"></i> Skill-GPT</h3>
+      <div class="flex flex-col h-[60vh] sm:h-[70vh] bg-white dark:bg-gray-900 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800">
+        <div class="p-4 border-b border-gray-200 dark:border-gray-800 bg-indigo-50 dark:bg-indigo-900/30 rounded-t-xl">
+          <h3 class="text-xl font-semibold text-indigo-700 dark:text-indigo-300 flex items-center"><i data-lucide="bot" class="w-6 h-6 mr-2"></i> Skill-GPT</h3>
         </div>
-        <div id="chat-messages" class="flex-grow p-6 space-y-4 overflow-y-auto custom-scrollbar">
-          <div class="flex justify-start"><div class="max-w-xs md:max-w-lg bg-indigo-100 p-3 rounded-lg rounded-tl-none shadow-md"><p class="text-sm text-gray-800">Hello! I'm your AI Assistant. How can I help you today?</p></div></div>
+        <div id="chat-messages" class="flex-grow p-4 sm:p-6 space-y-4 overflow-y-auto custom-scrollbar">
+          <div class="flex justify-start"><div class="max-w-xs md:max-w-lg bg-indigo-100 dark:bg-indigo-900/40 p-3 rounded-lg rounded-tl-none shadow-md"><p class="text-sm text-gray-800 dark:text-gray-100">Hello! I'm your AI Assistant. How can I help you today?</p></div></div>
           <div class="flex justify-end"><div class="max-w-xs md:max-w-lg bg-indigo-600 text-white p-3 rounded-lg rounded-br-none shadow-md"><p class="text-sm">Can you review my bullet points for my new job description?</p></div></div>
         </div>
-        <div class="p-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+        <div class="p-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800 rounded-b-xl">
           <div class="flex space-x-3">
-            <input type="text" placeholder="Type your message here..." class="flex-grow p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" />
+            <input type="text" placeholder="Type your message here..." class="flex-grow p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-800 dark:text-gray-100" />
             <button class="btn-primary bg-indigo-600 text-white p-3 rounded-lg hover:bg-indigo-700 transition duration-150 shadow-md"><i data-lucide="send" class="w-5 h-5"></i></button>
           </div>
         </div>
       </div>
       <div class="mt-8 text-center">
-        <a href="#" onclick="showPage('interview')" class="inline-flex items-center text-teal-600 font-semibold hover:text-teal-800 transition duration-150 group">
+        <a href="#" onclick="showPage('interview')" class="inline-flex items-center text-teal-600 dark:text-teal-400 font-semibold hover:text-teal-800 dark:hover:text-teal-300 transition duration-150 group">
           <i data-lucide="video" class="w-5 h-5 mr-2"></i>
           Prefer interviews? Go to AI Interview Practice
           <i data-lucide="arrow-right" class="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1"></i>
@@ -481,10 +535,10 @@
       }
       if (currentInterviewStage !== 'start') {
         return `
-          <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center">AI Interview Practice</h2>
+          <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-6 text-center">AI Interview Practice</h2>
           ${content}
           <div class="mt-12 text-center">
-            <a href="#" onclick="showPage('chat')" class="inline-flex items-center text-indigo-600 font-semibold hover:text-indigo-800 transition duration-150 group">
+            <a href="#" onclick="showPage('chat')" class="inline-flex items-center text-indigo-600 dark:text-indigo-400 font-semibold hover:text-indigo-800 dark:hover:text-indigo-300 transition duration-150 group">
               <i data-lucide="message-square-text" class="w-5 h-5 mr-2"></i>
               Need quick advice? Go to AI Chat Assistant
               <i data-lucide="arrow-right" class="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1"></i>
@@ -495,27 +549,27 @@
     };
 
     const renderInterviewMainStage = () => `
-      <p class="text-center text-lg text-gray-600 mb-10">What would you like to do?</p>
+      <p class="text-center text-lg text-gray-600 dark:text-gray-300 mb-10">What would you like to do?</p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
-        <a href="#" onclick="showInterviewStage('schedule')" class="card-hover bg-white p-6 rounded-xl shadow-lg border-2 border-indigo-400 hover:border-indigo-600 flex flex-col items-center text-center group cursor-pointer">
+        <a href="#" onclick="showInterviewStage('schedule')" class="card-hover bg-white dark:bg-gray-900 p-6 rounded-xl shadow-lg border-2 border-indigo-400 dark:border-indigo-900/60 hover:border-indigo-600 flex flex-col items-center text-center group cursor-pointer">
           <i data-lucide="calendar-plus" class="w-8 h-8 text-indigo-600 mb-3"></i>
-          <h3 class="text-xl font-bold text-gray-900 mb-1">Schedule New Interview</h3>
-          <p class="text-gray-500 text-sm">Set a date, time, and role for your mock interview.</p>
+          <h3 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Schedule New Interview</h3>
+          <p class="text-gray-500 dark:text-gray-300 text-sm">Set a date, time, and role for your mock interview.</p>
         </a>
-        <a href="#" onclick="showInterviewStage('attend')" class="card-hover bg-white p-6 rounded-xl shadow-lg border-2 border-teal-400 hover:border-teal-600 flex flex-col items-center text-center group cursor-pointer">
+        <a href="#" onclick="showInterviewStage('attend')" class="card-hover bg-white dark:bg-gray-900 p-6 rounded-xl shadow-lg border-2 border-teal-400 dark:border-teal-900/60 hover:border-teal-600 flex flex-col items-center text-center group cursor-pointer">
           <i data-lucide="video" class="w-8 h-8 text-teal-600 mb-3"></i>
-          <h3 class="text-xl font-bold text-gray-900 mb-1">Attend Existing Interview</h3>
-          <p class="text-gray-500 text-sm">Join your scheduled session instantly and start practicing.</p>
+          <h3 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Attend Existing Interview</h3>
+          <p class="text-gray-500 dark:text-gray-300 text-sm">Join your scheduled session instantly and start practicing.</p>
         </a>
       </div>`;
 
     const renderInterviewScheduleStage = () => `
-      <div class="max-w-xl mx-auto bg-white p-8 rounded-xl shadow-2xl border border-gray-100">
-        <h3 class="text-2xl font-bold text-indigo-700 mb-6">Schedule Your Mock Interview</h3>
+      <div class="max-w-xl mx-auto bg-white dark:bg-gray-900 p-8 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800">
+        <h3 class="text-2xl font-bold text-indigo-700 dark:text-indigo-400 mb-6">Schedule Your Mock Interview</h3>
         <form onsubmit="event.preventDefault(); showModal('Success!', 'Your interview has been scheduled for the selected time. You can attend it via the Attend button.'); showInterviewStage('main');" class="space-y-5">
           <div>
-            <label for="role" class="block text-sm font-medium text-gray-700 mb-1">Target Job Role</label>
-            <select id="role" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+            <label for="role" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Target Job Role</label>
+            <select id="role" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-800 dark:text-gray-100">
               <option value="">Select a Role</option>
               <option>Software Engineer (Frontend)</option>
               <option>Data Scientist</option>
@@ -525,70 +579,70 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="date" class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-              <input type="date" id="date" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" />
+              <label for="date" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date</label>
+              <input type="date" id="date" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-800 dark:text-gray-100" />
             </div>
             <div>
-              <label for="time" class="block text-sm font-medium text-gray-700 mb-1">Time</label>
-              <input type="time" id="time" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" />
+              <label for="time" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Time</label>
+              <input type="time" id="time" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-800 dark:text-gray-100" />
             </div>
           </div>
           <div>
-            <label for="duration" class="block text-sm font-medium text-gray-700 mb-1">Duration (minutes)</label>
-            <input type="number" id="duration" value="30" min="15" max="90" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" />
+            <label for="duration" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Duration (minutes)</label>
+            <input type="number" id="duration" value="30" min="15" max="90" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-800 dark:text-gray-100" />
           </div>
           <div class="flex justify-end space-x-3 pt-2">
-            <button type="button" onclick="showInterviewStage('main')" class="bg-gray-200 text-gray-800 p-3 rounded-lg font-semibold hover:bg-gray-300 transition duration-150">Cancel</button>
+            <button type="button" onclick="showInterviewStage('main')" class="bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-100 p-3 rounded-lg font-semibold hover:bg-gray-300 dark:hover:bg-gray-600 transition duration-150">Cancel</button>
             <button type="submit" class="btn-primary bg-indigo-600 text-white p-3 rounded-lg font-semibold hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50 shadow-md">Confirm Schedule</button>
           </div>
         </form>
       </div>`;
 
     const renderInterviewAttendStage = () => `
-      <div class="max-w-2xl mx-auto bg-white p-10 rounded-xl shadow-2xl border border-gray-100 text-center">
+      <div class="max-w-2xl mx-auto bg-white dark:bg-gray-900 p-8 sm:p-10 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800 text-center">
         <div class="text-teal-500 mb-4 animate-pulse"><i data-lucide="webcam" class="w-12 h-12 mx-auto"></i></div>
-        <h3 class="text-3xl font-bold text-teal-700 mb-3">Ready to Begin?</h3>
-        <p class="text-gray-600 mb-6">Your mock interview is ready to start. Please ensure your microphone and camera are working correctly.</p>
-        <div class="p-4 bg-teal-50 rounded-lg mb-6">
-          <p class="text-sm font-medium text-teal-700"><i data-lucide="info" class="w-4 h-4 inline mr-1"></i> Role: Software Engineer (Frontend) | Duration: 30 minutes</p>
-          <p class="text-xs text-teal-600 mt-1">(Simulated data, click Start to proceed.)</p>
+        <h3 class="text-3xl font-bold text-teal-700 dark:text-teal-400 mb-3">Ready to Begin?</h3>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Your mock interview is ready to start. Please ensure your microphone and camera are working correctly.</p>
+        <div class="p-4 bg-teal-50 dark:bg-teal-900/30 rounded-lg mb-6">
+          <p class="text-sm font-medium text-teal-700 dark:text-teal-300"><i data-lucide="info" class="w-4 h-4 inline mr-1"></i> Role: Software Engineer (Frontend) | Duration: 30 minutes</p>
+          <p class="text-xs text-teal-600 dark:text-teal-400 mt-1">(Simulated data, click Start to proceed.)</p>
         </div>
         <div class="space-y-4">
           <button onclick="showInterviewStage('start')" class="w-full btn-primary bg-teal-600 text-white p-3 rounded-lg font-semibold text-lg hover:bg-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-500 focus:ring-opacity-50 shadow-lg flex items-center justify-center"><i data-lucide="video" class="w-6 h-6 mr-3"></i> Start Interview Now</button>
-          <button onclick="showInterviewStage('main')" class="w-full bg-gray-200 text-gray-800 p-3 rounded-lg font-semibold hover:bg-gray-300 transition duration-150">Back to Interview Menu</button>
+          <button onclick="showInterviewStage('main')" class="w-full bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-100 p-3 rounded-lg font-semibold hover:bg-gray-300 dark:hover:bg-gray-600 transition duration-150">Back to Interview Menu</button>
         </div>
       </div>`;
 
     const renderInterviewStartPage = () => `
       <div class="interview-fullscreen-container flex flex-col lg:flex-row w-full max-w-full mx-auto gap-6">
-        <div class="lg:w-1/2 flex flex-col bg-white rounded-xl shadow-2xl border border-teal-200 p-6 space-y-4">
+        <div class="lg:w-1/2 flex flex-col bg-white dark:bg-gray-900 rounded-xl shadow-2xl border border-teal-200 dark:border-teal-900/50 p-6 space-y-4">
           <div class="relative bg-gray-900 rounded-lg overflow-hidden flex-shrink-0" style="height: 350px;">
             <img src="https://via.placeholder.com/600x400/1f2937/d1d5db?text=AI+Interviewer+Video" alt="AI Interviewer" class="w-full h-full object-cover opacity-80" />
             <div class="absolute bottom-3 left-3 bg-teal-600 text-white px-3 py-1 rounded-full text-xs font-medium">Interviewer AI</div>
           </div>
-          <div class="flex-grow p-4 bg-teal-50 rounded-lg border border-teal-300">
-            <p class="text-sm font-semibold text-teal-700 mb-2 flex items-center"><i data-lucide="clipboard-check" class="w-5 h-5 mr-2"></i> Current Question:</p>
-            <p id="current-question-text" class="text-xl font-bold text-gray-800">Loading Question...</p>
+          <div class="flex-grow p-4 bg-teal-50 dark:bg-teal-900/30 rounded-lg border border-teal-300 dark:border-teal-800">
+            <p class="text-sm font-semibold text-teal-700 dark:text-teal-300 mb-2 flex items-center"><i data-lucide="clipboard-check" class="w-5 h-5 mr-2"></i> Current Question:</p>
+            <p id="current-question-text" class="text-xl font-bold text-gray-800 dark:text-gray-100">Loading Question...</p>
           </div>
           <div class="flex justify-between items-center pt-2">
             <button id="next-question-btn" class="bg-indigo-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-indigo-700 transition duration-150 shadow-md flex items-center"><i data-lucide="chevron-right" class="w-5 h-5 mr-2"></i> Next Question</button>
-            <p class="text-sm text-gray-500 flex items-center"><i data-lucide="clock" class="w-4 h-4 mr-1"></i> Time Remaining: <span class="font-bold text-gray-700 ml-1">45:00</span></p>
+            <p class="text-sm text-gray-500 dark:text-gray-300 flex items-center"><i data-lucide="clock" class="w-4 h-4 mr-1"></i> Time Remaining: <span class="font-bold text-gray-700 dark:text-gray-100 ml-1">45:00</span></p>
           </div>
         </div>
-        <div class="lg:w-1/2 flex flex-col bg-white rounded-xl shadow-2xl border border-indigo-200 p-6 space-y-4">
+        <div class="lg:w-1/2 flex flex-col bg-white dark:bg-gray-900 rounded-xl shadow-2xl border border-indigo-200 dark:border-indigo-900/50 p-6 space-y-4">
           <div class="relative bg-gray-900 rounded-lg" style="height: 150px;">
             <img src="https://via.placeholder.com/600x200/1f2937/ffffff?text=Your+Webcam+Feed" alt="User Webcam" class="w-full h-full object-cover opacity-80" />
             <div class="absolute bottom-3 right-3 bg-indigo-600 text-white px-3 py-1 rounded-full text-xs font-medium">You (Recording: <span id="recording-timer">00:00</span>)</div>
           </div>
-          <div class="flex-grow p-4 bg-gray-50 rounded-lg border border-gray-200 overflow-y-auto max-h-[250px] custom-scrollbar">
-            <h4 class="text-sm font-semibold text-gray-700 mb-2 flex items-center"><i data-lucide="mic-vocal" class="w-5 h-5 mr-2"></i> Live Transcription:</h4>
-            <p id="transcribed-text" class="text-sm text-gray-600 leading-relaxed"></p>
+          <div class="flex-grow p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-y-auto max-h-[250px] custom-scrollbar">
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center"><i data-lucide="mic-vocal" class="w-5 h-5 mr-2"></i> Live Transcription:</h4>
+            <p id="transcribed-text" class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed"></p>
           </div>
           <div class="flex space-x-4 pt-2">
             <button id="start-stop-btn" class="flex-grow flex items-center justify-center p-3 rounded-lg font-bold transition duration-150 shadow-lg bg-indigo-600 hover:bg-indigo-700 text-white"><i data-lucide="mic" class="w-6 h-6 mr-2"></i> Start Recording</button>
             <button onclick="showModal('Interview Ended', 'Interview session has concluded. Redirecting to feedback summary.'); showInterviewStage('attend');" class="bg-red-500 text-white p-3 rounded-lg font-semibold hover:bg-red-600 transition duration-150 shadow-lg"><i data-lucide="log-out" class="w-5 h-5"></i> End</button>
           </div>
-          <div id="feedback-area" class="text-sm text-yellow-700 p-3 bg-yellow-50 rounded-lg border border-yellow-300 hidden">
+          <div id="feedback-area" class="text-sm text-yellow-700 dark:text-yellow-300 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-300 dark:border-yellow-800 hidden">
             <p class="font-semibold flex items-center"><i data-lucide="lightbulb" class="w-4 h-4 mr-2"></i> Real-Time Hint:</p>
             <p class="mt-1">Remember to use the STAR method to structure your behavioral answers!</p>
           </div>
@@ -600,24 +654,24 @@
       const name = (window.uiAuth.profile && window.uiAuth.profile.name) || 'User';
       const email = (window.uiAuth.profile && window.uiAuth.profile.email) || 'user@example.com';
       return `
-        <div class="max-w-xl mx-auto bg-white p-8 rounded-xl shadow-2xl border border-gray-100">
-          <h2 class="text-3xl font-bold text-gray-900 mb-6">My Profile</h2>
+        <div class="max-w-xl mx-auto bg-white dark:bg-gray-900 p-8 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800">
+          <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-6">My Profile</h2>
           <div class="space-y-4">
             <div class="flex items-center space-x-4">
-              <span class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-100"><i data-lucide="user" class="w-8 h-8 text-indigo-600"></i></span>
+              <span class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-100 dark:bg-indigo-900/40"><i data-lucide="user" class="w-8 h-8 text-indigo-600"></i></span>
               <div>
-                <p class="text-xl font-semibold text-gray-900">${name}</p>
-                <p class="text-gray-600">${email}</p>
+                <p class="text-xl font-semibold text-gray-900 dark:text-gray-100">${name}</p>
+                <p class="text-gray-600 dark:text-gray-300">${email}</p>
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
-              <div class="p-4 rounded-lg border bg-gray-50">
-                <p class="text-sm text-gray-500">Membership</p>
-                <p class="font-semibold text-gray-800">Free</p>
+              <div class="p-4 rounded-lg border bg-gray-50 dark:bg-gray-800 dark:border-gray-700">
+                <p class="text-sm text-gray-500 dark:text-gray-300">Membership</p>
+                <p class="font-semibold text-gray-800 dark:text-gray-100">Free</p>
               </div>
-              <div class="p-4 rounded-lg border bg-gray-50">
-                <p class="text-sm text-gray-500">Joined</p>
-                <p class="font-semibold text-gray-800">Today</p>
+              <div class="p-4 rounded-lg border bg-gray-50 dark:bg-gray-800 dark:border-gray-700">
+                <p class="text-sm text-gray-500 dark:text-gray-300">Joined</p>
+                <p class="font-semibold text-gray-800 dark:text-gray-100">Today</p>
               </div>
             </div>
           </div>
@@ -626,27 +680,27 @@
 
     const renderStatsPage = () => `
       <div class="max-w-3xl mx-auto">
-        <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center">Your Stats</h2>
+        <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-6 text-center">Your Stats</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div class="bg-white p-6 rounded-xl shadow border">
-            <p class="text-sm text-gray-500">Practice Sessions</p>
-            <p class="text-3xl font-bold text-indigo-700 mt-2">3</p>
+          <div class="bg-white dark:bg-gray-900 p-6 rounded-xl shadow border border-gray-100 dark:border-gray-800">
+            <p class="text-sm text-gray-500 dark:text-gray-300">Practice Sessions</p>
+            <p class="text-3xl font-bold text-indigo-700 dark:text-indigo-400 mt-2">3</p>
           </div>
-          <div class="bg-white p-6 rounded-xl shadow border">
-            <p class="text-sm text-gray-500">AI Chats</p>
-            <p class="text-3xl font-bold text-indigo-700 mt-2">12</p>
+          <div class="bg-white dark:bg-gray-900 p-6 rounded-xl shadow border border-gray-100 dark:border-gray-800">
+            <p class="text-sm text-gray-500 dark:text-gray-300">AI Chats</p>
+            <p class="text-3xl font-bold text-indigo-700 dark:text-indigo-400 mt-2">12</p>
           </div>
-          <div class="bg-white p-6 rounded-xl shadow border">
-            <p class="text-sm text-gray-500">Achievements</p>
-            <p class="text-3xl font-bold text-indigo-700 mt-2">2</p>
+          <div class="bg-white dark:bg-gray-900 p-6 rounded-xl shadow border border-gray-100 dark:border-gray-800">
+            <p class="text-sm text-gray-500 dark:text-gray-300">Achievements</p>
+            <p class="text-3xl font-bold text-indigo-700 dark:text-indigo-400 mt-2">2</p>
           </div>
         </div>
       </div>`;
 
     const renderWebInfoPage = () => `
-      <div class="max-w-xl mx-auto bg-white p-8 rounded-xl shadow-2xl border border-gray-100">
-        <h2 class="text-3xl font-bold text-gray-900 mb-6">Web Info</h2>
-        <ul class="space-y-2 text-gray-700">
+      <div class="max-w-xl mx-auto bg-white dark:bg-gray-900 p-8 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800">
+        <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-6">Web Info</h2>
+        <ul class="space-y-2 text-gray-700 dark:text-gray-300">
           <li><strong>App:</strong> SkillForge AI</li>
           <li><strong>Version:</strong> 1.0.0</li>
           <li><strong>UI Framework:</strong> Tailwind CSS</li>
@@ -654,21 +708,21 @@
       </div>`;
 
     const renderContactReportPage = () => `
-      <div class="max-w-xl mx-auto bg-white p-8 rounded-xl shadow-2xl border border-gray-100">
-        <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center">Contact & Report Issues</h2>
-        <p class="text-center text-gray-600 mb-6">Have a question, feedback, or need to report a bug? Use the form below.</p>
+      <div class="max-w-xl mx-auto bg-white dark:bg-gray-900 p-8 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800">
+        <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-6 text-center">Contact & Report Issues</h2>
+        <p class="text-center text-gray-600 dark:text-gray-300 mb-6">Have a question, feedback, or need to report a bug? Use the form below.</p>
         <form onsubmit="event.preventDefault(); showModal('Report Sent', 'Thank you! Your message has been received and we will review it shortly.'); showPage('home');" class="space-y-4">
           <div>
-            <label for="contact-name" class="block text-sm font-medium text-gray-700 mb-1">Your Name</label>
-            <input type="text" id="contact-name" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" />
+            <label for="contact-name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Your Name</label>
+            <input type="text" id="contact-name" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-800 dark:text-gray-100" />
           </div>
           <div>
-            <label for="contact-email" class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-            <input type="email" id="contact-email" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" />
+            <label for="contact-email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email Address</label>
+            <input type="email" id="contact-email" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-800 dark:text-gray-100" />
           </div>
           <div>
-            <label for="contact-type" class="block text-sm font-medium text-gray-700 mb-1">Issue Type</label>
-            <select id="contact-type" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+            <label for="contact-type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Issue Type</label>
+            <select id="contact-type" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-800 dark:text-gray-100">
               <option value="">Select Type</option>
               <option>General Inquiry</option>
               <option>Technical Bug/Report</option>
@@ -676,22 +730,22 @@
             </select>
           </div>
           <div>
-            <label for="contact-message" class="block text_sm font-medium text-gray-700 mb-1">Message</label>
-            <textarea id="contact-message" rows="4" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+            <label for="contact-message" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Message</label>
+            <textarea id="contact-message" rows="4" required class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-800 dark:text-gray-100"></textarea>
           </div>
           <button type="submit" class="w-full btn-primary bg-indigo-600 text-white p-3 rounded-lg font-semibold hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50 shadow-md">Send Message</button>
         </form>
       </div>
-      <div class="max-w-xl mx-auto mt-6 bg-white p-6 rounded-xl shadow-2xl border border-gray-100">
-        <h3 class="text-2xl font-bold text-gray-900 mb-4 text-center">Contact Information</h3>
+      <div class="max-w-xl mx-auto mt-6 bg-white dark:bg-gray-900 p-6 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800">
+        <h3 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 text-center">Contact Information</h3>
         <div class="space-y-3">
-          <a href="tel:+911234567890" class="flex items-center p-3 bg-gray-50 rounded-lg border hover:bg-gray-100">
+          <a href="tel:+911234567890" class="flex items-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700">
             <i data-lucide="phone" class="w-5 h-5 mr-3 text-indigo-600"></i>
-            <span class="text-gray-800 font-medium">+91 12345 67890</span>
+            <span class="text-gray-800 dark:text-gray-100 font-medium">+91 12345 67890</span>
           </a>
-          <a href="mailto:support@skillforge.ai" class="flex items-center p-3 bg-gray-50 rounded-lg border hover:bg-gray-100">
+          <a href="mailto:support@skillforge.ai" class="flex items-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700">
             <i data-lucide="mail" class="w-5 h-5 mr-3 text-indigo-600"></i>
-            <span class="text-gray-800 font-medium">support@skillforge.ai</span>
+            <span class="text-gray-800 dark:text-gray-100 font-medium">support@skillforge.ai</span>
           </a>
         </div>
       </div>`;
@@ -704,6 +758,10 @@
       // Update auth button state after initial render
       window.updateNavForAuth();
 
+      // Theme toggle interactions
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+
       // Click outside to close profile menu
       document.addEventListener('click', (e) => {
         const menu = document.getElementById('profile-menu');
@@ -712,6 +770,7 @@
         if (btn && (btn.contains(e.target) || menu.contains(e.target))) return;
         menu.classList.add('hidden');
       });
+      if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     });
   </script>
 
